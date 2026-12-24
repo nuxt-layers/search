@@ -393,11 +393,13 @@ Measures hold counts only: no query text, history or per-person figures. Exports
 | `GET /status`, `/generations`, `/measures` | `status.get`, `generations`, `measures` |
 | `POST /exports`, `GET /exports/:id`, `GET /exports/:id/content` | `exports.request`, `get`, `download` |
 
+A `GET` takes the request properties of its operation as query parameters, repeating a parameter for each list item; `:id` is the `sourceId`, `jobId` or `receiptId` of that route. A source scope travels as `kind`, `tenantId`, `groupId` parameters on reads and as `scope` in bodies; Search resolves it against the caller's authority and never trusts it. Bodies are the request types above, `idempotencyKey` included; a path `:id` must equal the body's identifier. Unknown or repeated single-valued parameters are `invalid-request`. Search generates the correlation ID.
+
 Success is the JSON of `value`: 200 for reads and confirmed updates, 201 for committed registration, 202 for accepted deferred work, with `Location` for the receipt or job. Errors are RFC 9457 problem details built with Error Normalisation's `formatStandardError`. Status codes: 400 invalid; 401 unauthenticated; 403 refused or step-up, or 404 where existence is restricted; 404 absent within scope; 409 stale, conflicting or invalid cursor; 413 too large; 429 throttled with `Retry-After`; 503 unavailable; 504 timed out. A partial or stale search is 200. Query responses are `Cache-Control: no-store`. Settings are changed through Configuration's own interface, never here.
 
 ## Permissions
 
-`searchPermissions` is a list of Authorisation `PermissionDefinition` with owner `search`, scopes installation and tenant, not delegable to owners, and no guest eligibility. Register them with Authorisation; Search asks `decideScoped` about them and never implements roles.
+`searchPermissions` is a list of Authorisation `PermissionDefinition` with owner `search`, scopes installation and tenant, not delegable to owners, and no guest eligibility. Each has `revision` `'1'`, no facts, and the assurance below for high and critical risk. Register them with Authorisation; Search asks `decideScoped` about them and never implements roles.
 
 | Permission | Risk | Effect | Allows |
 |---|---|---|---|
@@ -437,7 +439,7 @@ SearchContext: { props: { sourceIds?: string[]; scope?: QueryRequest['scope']; p
 SearchResults: { props: { sourceIds?: string[]; pageSize?: number }; emits: { select: [hit: Hit] }; slots: { hit: { hit: Hit } } }
 ```
 
-Components use the shared UI components and Theme Manager's semantic theme, meet WCAG 2.2 AA, and refuse to render without both. They render plain text with highlight ranges, never source or model HTML. Message keys are `search.results.*`, `search.context.*`, `search.overview.*`, `search.sources.*`, `search.jobs.*`, `search.restrictions.*`, `search.settings.*`, `search.status.*`, `search.mode.*`, `search.action.*`, `search.validation.*` and `search.error.*`, complete in `en-GB`, resolving exact locale, then base language, then `en-GB`. Parameters are bounded counts, safe enum labels, durations and authorised display names only. Help topic IDs are `search.results`, `search.context`, `search.overview`, `search.sources`, `search.jobs`, `search.restrictions` and `search.integration`; they ship as release resources and need no help engine to be published.
+Search exports no composables; a browser outside these components uses the [HTTP API](#http-api). Components use the shared UI components and Theme Manager's semantic theme, meet WCAG 2.2 AA, and refuse to render without both. They render plain text with highlight ranges, never source or model HTML. Message keys are `search.results.*`, `search.context.*`, `search.overview.*`, `search.sources.*`, `search.jobs.*`, `search.restrictions.*`, `search.settings.*`, `search.status.*`, `search.mode.*`, `search.action.*`, `search.validation.*` and `search.error.*`, complete in `en-GB`, resolving exact locale, then base language, then `en-GB`. Parameters are bounded counts, safe enum labels, durations and authorised display names only. Help topic IDs are `search.results`, `search.context`, `search.overview`, `search.sources`, `search.jobs`, `search.restrictions` and `search.integration`; they ship as release resources and need no help engine to be published.
 
 ## Headless surface
 
@@ -605,7 +607,7 @@ One event for each committed change, never for each query or token. Events are w
 
 ### Accountable evidence
 
-Through `evidence`, with source `search` and these actions (prefix `search.`): `source.registered`, `source.changed`, `source.enabled`, `source.paused`, `source.disabled`, `source.retired`, `settings.changed`, `index.rebuild-requested`, `generation.activated`, `job.cancelled`, `restriction.applied`, `restriction.lifted`, `export.requested`, `export.delivered`, `access.denied-risk`, `protected-disclosure-risk`, `recovery.intervened`. `searchAuditActions` exports each action's risk and trigger for Audit's event catalogue. Evidence records actor, action, target, revision, time, authority, reason, correlation and actual outcome, never query terms or content. Where evidence is mandatory and cannot be made durable, the change or disclosure is refused; a safety restriction already applied stays.
+Through `evidence`, with source `search` and these actions (prefix `search.`): `source.registered`, `source.changed`, `source.enabled`, `source.paused`, `source.disabled`, `source.retired`, `settings.changed`, `index.rebuild-requested`, `generation.activated`, `job.cancelled`, `restriction.applied`, `restriction.lifted`, `export.requested`, `export.delivered`, `access.denied-risk`, `protected-disclosure-risk`, `recovery.intervened`. `searchAuditActions` exports each action's risk and trigger for Audit's event catalogue: the trigger is the committed or refused outcome of the named operation. `source.retired`, `generation.activated`, `restriction.lifted`, `export.requested` and `export.delivered` are critical risk; all others are high. Evidence records actor, action, target, revision, time, authority, reason, correlation and actual outcome, never query terms or content. Where evidence is mandatory and cannot be made durable, the change or disclosure is refused; a safety restriction already applied stays.
 
 ### Diagnostics
 
@@ -661,12 +663,15 @@ Compatibility version 1 covers the exports, types, routes, permissions, settings
 
 ## Test substitutes
 
-`@nuxt-layers/search/testing` must work without PostgreSQL or Nuxt and is refused by `composeSearch` configurations outside tests.
+`@nuxt-layers/search/testing` must work without PostgreSQL or Nuxt. Every value it creates is marked as a substitute, and `composeSearch` refuses marked values when `NODE_ENV` is `production`.
 
 ```ts
 function createSearchStub(options?: { now?: () => Instant; sources?: SearchSourceProvider[]; publicSourceIds?: Id[]
   decide?(event: unknown, permission: string, sourceId?: Id): 'allow' | 'deny' | 'step-up' | 'unavailable'
   faults?: { operation: string; code: `search.error.${string}` }[] }): Search<unknown>
+function createTestPorts(options?: { now?: () => Instant
+  decide?(event: unknown, permission: string, sourceId?: Id): 'allow' | 'deny' | 'step-up' | 'unavailable' }):
+  Pick<CompositionOptions<unknown>, 'clock' | 'iam' | 'workload' | 'settings' | 'evidence' | 'protection'>  // for use with a disposable database
 function createMemorySource(options: { sourceId: Id; projections: Projection[]; protected?: boolean }): SearchSourceProvider & {
   upsert(projection: Projection): void; withdraw(type: Id, id: Id): void; gap(): void }
 function runSourceConformance(provider: SearchSourceProvider, input: { sourceId: Id; collection: Id; scope: Scope }):
