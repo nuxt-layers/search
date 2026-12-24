@@ -55,7 +55,7 @@
       "purpose": "Source error catalogue and safe projection."
     },
     {
-      "capability": "UuidGenerator",
+      "capability": "UUIDGenerator",
       "contractVersion": "^1",
       "optional": false,
       "interfaces": [
