@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "artefact": "search",
+  "requirements": [
+    {
+      "id": "application-postgresql",
+      "kind": "database",
+      "port": "database",
+      "contract": "CONTRACT.md",
+      "compatibility": "PostgreSQL 18; pg-compatible pool; UTF-8 and ICU; schema search; separate migration and runtime roles; row-level security. Passes DB-01.",
+      "optional": false,
+      "failureBehavior": "No in-memory substitute; serving and changes answer provider-unavailable and nothing is reported accepted until committed."
+    },
+    {
+      "id": "application-search-extensions",
+      "kind": "database-extension",
+      "port": "database",
+      "contract": "CONTRACT.md",
+      "compatibility": "Native full-text search with pg_textsearch, pg_trgm and unaccent, at versions from the Infrastructure catalogue. Passes DB-SEARCH-01.",
+      "optional": false,
+      "failureBehavior": "Composition is refused; no other search engine or matching method is substituted."
+    },
+    {
+      "id": "full-icu-runtime",
+      "kind": "runtime",
+      "port": "runtime",
+      "contract": "CONTRACT.md",
+      "compatibility": "Node.js with full ICU for segmentation, collation and locale handling.",
+      "optional": false,
+      "failureBehavior": "Composition is refused."
+    },
+    {
+      "id": "host-utc-assurance",
+      "kind": "utc-synchronisation",
+      "port": "clock",
+      "contract": "CONTRACT.md",
+      "compatibility": "Host-supplied qualified UTC evidence behind the ClockPort; no direct time-protocol client.",
+      "optional": false,
+      "failureBehavior": "Time-sensitive serving and all changes are refused; no expiry is inferred."
+    },
+    {
+      "id": "vector-extension",
+      "kind": "database-extension",
+      "port": "database",
+      "contract": "CONTRACT.md",
+      "compatibility": "pgvector at the version from the Infrastructure catalogue, for the selected model dimension.",
+      "optional": true,
+      "failureBehavior": "Semantic requests answer provider-unavailable; hybrid returns labelled lexical-only partial results.",
+      "absenceBehavior": "Lexical retrieval only; semantic mode cannot be enabled."
+    },
+    {
+      "id": "embedding-model",
+      "kind": "model-inference",
+      "port": "semantic",
+      "contract": "CONTRACT.md",
+      "compatibility": "Approved model and preprocessing revision with stated dimension, languages, region and licence; local execution by default.",
+      "optional": true,
+      "failureBehavior": "Semantic requests are unavailable; hybrid is labelled partial; no other model is substituted.",
+      "absenceBehavior": "Lexical retrieval only."
+    },
+    {
+      "id": "https-ingress",
+      "kind": "https-ingress",
+      "port": "createSearchHttpHandler",
+      "contract": "CONTRACT.md",
+      "compatibility": "HTTPS termination for /api/search/v1 and screens, preserving origin for cross-site request protection.",
+      "optional": true,
+      "failureBehavior": "Remote clients cannot reach Search; no plain-text exposure.",
+      "absenceBehavior": "Server-side functions only."
+    }
+  ]
+}
