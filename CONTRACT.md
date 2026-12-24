@@ -780,3 +780,34 @@ An implementation must show, with real providers and through this contract alone
 | SEARCH-A12 | Integrated sources and consumers through public contracts with acyclic calls; fixtures alone are not evidence |
 
 The repository must also supply `examples/minimal-host` within 50 lines and `STORAGE-REGISTER.md` with its implementation.
+
+
+## Process source cooperation facet (target compatibility 1)
+
+These are additive, server-only, compatibility-1 target projections of this owner's existing public service, not a replacement contract, new runtime dependency on Process, new HTTP route, new permission, alternative owner, or claim of implementation. The source's context and reference types are structural projections; a recipient validates them, does not trust request values or widen scope. The source event identifies the registered workload and current actor/authority independently; authenticate the invoking workload, re-establish current authority, deadline and purpose, validate the exact source, subject, scope, revision and allowed operation using owner-public bindings. Source Scope remains the actual source scope; provider-owned references use their actual context and a separately qualified association to the source; do not fabricate a tenant/group, elevate personal use to installation, or assume scope from identity, a UUID, role, membership or reference. Tenant-wide uses the exact independently verified tenant and authority anchor only; personal uses the permanent group and its actual tenant or null. An optional mode unsupported in the actual scope refuses; mandatory unavailable operations fail closed. Scope, revision, observedAt, validUntil and provenance on verified query results reflect independently qualified current facts; partial, stale, denied or unrepresentable facts do not become confirmed. Safe codes only; no sensitive data or protected existence in refusal. Command UUID is stable, exact input and source fingerprint; same identity and content reconciles original result, conflicting identity refuses, unknown is reconciled before any repeat. Provider implementation owns this projection and native mapping; host only supplies composed owner projection, never access, retry, data or business mappings.
+
+The following projection is supplied by the owner through its composed service, retaining the native target's operations and behaviour.
+
+```ts
+export type ProcessSourceScope =
+  | { installationId: string; kind: 'installation' }
+  | { installationId: string; kind: 'tenant'; tenantId: string }
+  | { installationId: string; kind: 'group'; tenantId: string; groupId: string }
+  | { installationId: string; kind: 'personal'; tenantId: string | null; groupId: string }
+export type ProcessSourceRef = { owner: string; type: string; id: string; scope: ProcessSourceScope; revision?: string }
+export type ProcessBindingCall<E> = { event: E; scope: ProcessSourceScope; purpose: string; correlationId: string; deadline: string; signal?: AbortSignal }
+export type ProcessQualification<T> =
+  | { status: 'verified'; value: T; scope: ProcessSourceScope; source: ProcessSourceRef; revision: string; observedAt: string; validUntil: string }
+  | { status: 'refused' | 'unavailable' | 'unknown'; code: string }
+export type ProcessBindingCommand = { commandId: string; expectedRevision?: string; source: ProcessSourceRef }
+export type ProcessBindingReceipt<T> =
+  | { status: 'committed'; value: T; receipt: ProcessSourceRef; revision: string }
+  | { status: 'pending' | 'unknown'; reconciliation: ProcessSourceRef; code: string }
+  | { status: 'refused'; code: string }
+export interface ProcessSearchFacet<E> {
+  publishProcessProjection(c: ProcessBindingCall<E>, i: ProcessBindingCommand & { resource: ProcessSourceRef; title: string; state: string }): Promise<ProcessBindingReceipt<{ projection: ProcessSourceRef }>>
+  withdrawProcessProjection(c: ProcessBindingCall<E>, i: ProcessBindingCommand & { resource: ProcessSourceRef }): Promise<ProcessBindingReceipt<{ resource: ProcessSourceRef }>>
+}
+```
+
+Use existing source-registration/index-projection for authorised minimal Process definition and instance titles/ref/state. Verify scope and exact source revision, query access at index and current Process permission on opening. Restriction/withdrawal/disposal invalidate projection; late events must not resurrect; stale or unknown not authoritative. No evidence, reason, personal detail, private terms or general full-text engine in Process. If scope cannot be supported, omit discovery, native authorised filtering remains.
