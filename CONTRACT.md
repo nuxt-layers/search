@@ -23,7 +23,7 @@
 | Persistence | PostgreSQL 18, private schema `search`; see [Host passes](#host-passes) |
 | Error, event, permission, setting and message namespace | `search` |
 
-The dependency follows the accepted default branch; the host lockfile records the commit. No install scripts.
+The dependency is `"@nuxt-layers/search": "github:nuxt-layers/search#master"`. It follows the accepted default branch; the host lockfile records the commit. No install scripts.
 
 | Export | Runtime | Offers |
 |---|---|---|
