@@ -12,7 +12,7 @@
 
 "Must" states a requirement on the implementation, a host, a source or a consumer. The approved design is *Search conceptual design*; it and the shared rules are entries in [RESOURCES.md](RESOURCES.md). This contract is the public surface; anything not listed is private.
 
-**Contents:** [Install](#install) · [Settings](#settings) · [Host passes](#host-passes) · [Client and server functions](#client-and-server-functions) · [Permissions](#permissions) · [Screens](#screens) · [Headless surface](#headless-surface) · [You will hit this](#you-will-hit-this) · [Source contract](#source-contract) · [Behaviour](#behaviour) · [Errors](#errors) · [Events, evidence and diagnostics](#events-evidence-and-diagnostics) · [Security and ownership](#security-and-ownership) · [Relationships](#relationships-with-other-artefacts) · [Compatibility](#compatibility-and-versioning) · [Substitutes](#test-substitutes) · [Obligations](#consumer-obligations) · [Acceptance](#acceptance)
+**Contents:** [Install](#install) · [Settings](#settings) · [Host passes](#host-passes) · [Client and server functions](#client-and-server-functions) · [Permissions](#permissions) · [Screens](#screens) · [Headless surface](#headless-surface) · [You will hit this](#you-will-hit-this) · [Source contract](#source-contract) · [Subscription facet](#subscription-consumption-facet-v1) · [Behaviour](#behaviour) · [Errors](#errors) · [Events, evidence and diagnostics](#events-evidence-and-diagnostics) · [Security and ownership](#security-and-ownership) · [Relationships](#relationships-with-other-artefacts) · [Compatibility](#compatibility-and-versioning) · [Substitutes](#test-substitutes) · [Obligations](#consumer-obligations) · [Acceptance](#acceptance)
 
 ## Install
 
@@ -28,8 +28,8 @@ The dependency is `"@nuxt-layers/search": "github:nuxt-layers/search#master"`. I
 | Export | Runtime | Offers |
 |---|---|---|
 | `@nuxt-layers/search` | Nuxt | Optional layer: HTTP mount and presentation |
-| `@nuxt-layers/search/contracts` | Any | Types, `searchSchemas`, `searchLimits`, `searchPermissions`, `searchSettingDeclarations`, `searchErrorCatalogue`, `searchAuditActions`, `searchDiagnosticCodes`, event types |
-| `@nuxt-layers/search/server` | Server | `composeSearch`, `migrateSearch`, `createSearchHttpHandler`, `createHelpSource` |
+| `@nuxt-layers/search/contracts` | Any | Types, `searchSchemas`, `searchLimits`, `searchPermissions`, `searchSettingDeclarations`, `searchErrorCatalogue`, `searchAuditActions`, `searchDiagnosticCodes`, event types, `SubscriptionSearchFacetV1` |
+| `@nuxt-layers/search/server` | Server | `composeSearch`, `migrateSearch`, `createSearchHttpHandler`, `createHelpSource`, `createSubscriptionFacet` |
 | `@nuxt-layers/search/testing` | Test only | `createSearchStub`, `createMemorySource`, port substitutes, `runSourceConformance` |
 | `@nuxt-layers/search/tailwind.css` | Nuxt | Tailwind source registration |
 | `@nuxt-layers/search/i18n/en-GB.json` | Any | Interface message catalogue |
@@ -523,7 +523,74 @@ Search deduplicates identical revisions, quarantines different content at the sa
 
 `createHelpSource({ getIndexProjection })` adapts Help's published projection function to a `release` source: `topicId` becomes `canonicalRef { owner: 'help', type: 'topic', id }` and `resourceType 'topic'`, `section` becomes `sectionId`, `keywords` and `synonyms` become `keywords`, and `withdrawn` stays withdrawn. It admits only projections whose access audience is `everyone`. Protected topics are excluded and reported as `disclosure-unavailable` until Help publishes a disclosure operation that `disclose` can use.
 
-No other source adapter is promised. A source without a conforming provider cannot be enabled.
+No other content source adapter is promised; [Subscription](#subscription-consumption-facet-v1) has a bounded facet of its own. A source without a conforming provider cannot be enabled.
+
+## Subscription consumption facet v1
+
+Scope: source-registration, index-projection. Normative source: entry *Search conceptual design* in [RESOURCES.md](RESOURCES.md). This bounded, server-side target projection defines the independently mockable contract for Subscription consumption, not a replacement for the owner's full contract or a claim of implementation. The owner may adapt its complete public service into this facet; Subscription must not implement owner decisions. No runtime dependency on Subscription, new public HTTP route, or new permission is introduced. The named operations map to the conceptual design's corresponding operations and permissions. The projection returns only facts appropriate to the purpose and independently verified scope; reference scopes can differ only with explicit verified sharing/representation authority.
+
+```ts
+export namespace SubscriptionSearchFacetV1 {
+export type Instant = string
+export type Decimal = string
+export type Scope = {installationId:string;authorityDomain:'installation'|'application'} & (
+ {scopeKind:'installation-system';tenantId?:never;ownerGroupId?:never} |
+ {scopeKind:'tenant';tenantId:string;ownerGroupId?:never} |
+ {scopeKind:'group'|'personal-tenant';tenantId:string;ownerGroupId:string} |
+ {scopeKind:'personal-installation';tenantId?:never;ownerGroupId:string})
+export interface Ref {owner:string;type:string;id:string;scope:Scope;revision?:string}
+export interface Context {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:string;deadline:Instant}
+export type Result<T> = {status:'verified';value:T;revision:string;observedAt:Instant;validUntil:Instant} | {status:'refused'|'unknown'|'unavailable';code:string}
+export type CommandResult<T> = {status:'committed';value:T;receipt:Ref;revision:string} | {status:'pending'|'unknown';operation:Ref;code:string} | {status:'rejected';code:string}
+export interface Source { source:Ref; schemaVersion:string; owner:string; mappingRevision:string; disclosureAuthority:Ref; withdrawalAuthority:Ref }
+export interface Projection { resource:Ref; revision:string; kind:'upsert'|'withdraw'; eventId:string; schemaVersion:string; data:Readonly<Record<string,string|boolean|number|null>> }
+export interface Receipt { receipt:Ref; state:'accepted'|'applied'|'rejected'|'uncertain'; resource?:Ref; revision?:string }
+export interface Service {
+ registerSource(ctx:Context,input:{source:Source;operationKey:string;expectedRevision?:string}):Promise<CommandResult<Receipt>>
+ applyChange(ctx:Context,input:{source:Ref;change:Projection}):Promise<CommandResult<Receipt>>
+ applySnapshot(ctx:Context,input:{source:Ref;snapshot:string;watermark:string;projections:readonly Projection[];continuation:string|null}):Promise<CommandResult<Receipt>>
+ getReceipt(ctx:Context,input:{receipt:Ref}):Promise<Result<Receipt>>
+}
+}
+```
+
+Times are UTC instants; decimal values are exact decimal strings with explicit currency or unit. Verify input authority, scope, reference type, current revision, permitted purpose and deadline at execution, not caller assertion. A verified result is only valid for its exact subject, authority, purpose, action, revision and validity interval; expiration, changed authority or conflicting evidence requires requalification. A verified negative is not unavailable. Use owner error codes normalised without revealing inaccessible existence; refused means no authorised effect, unavailable means no verified result, unknown means insufficient evidence. A command commitment confirms only the named owner operation, not any later external effect. Identical authorised key and canonical input return the original durable result; conflicting reuse is refused; pending/unknown must be reconciled by original identity before any new dispatch. Cancellation or timeout does not imply rollback. The owner applies its conceptual limits and permission vocabulary; no cross-tenant access, privileged browser caller or private data bypass.
+
+Registration requires search.sources:register, ingestion search.ingestion:apply and authenticated registered origin; receipt read search.receipts:view or original authorised service. Only approved minimised public/authorised plan fields, never subscriber terms or personal entitlements. Apply monotonic revisions and withdrawal; verify current owner visibility at reading. Accepted custody is not applied/serving. On outage native authorised queries remain available.
+
+Conformance: verify authorised and denied scope, stale revision/expiry, missing/unknown facts, dependency outage, operation replay and conflicting key (where commands apply), minimised output, and independent mock behaviour. Production availability requires implementation and separate acceptance.
+
+### How Search provides the facet
+
+The facet above is facet version 1, types exported as `SubscriptionSearchFacetV1` from `/contracts`. Search supplies the adapter, so Subscription writes none of it:
+
+```ts
+type SubscriptionFacetSource = {
+  registration: Omit<SourceInput, 'sourceId' | 'ownerId' | 'contractVersion' | 'scope'>   // approved details the facet input does not carry
+  locale: Locale
+  compareRevisions(left: string, right: string): -1 | 0 | 1
+}
+function createSubscriptionFacet<E>(search: Search<E>, options: {
+  event(): E                                             // resolves to the registered non-human origin
+  sources: Readonly<Record<Id, SubscriptionFacetSource>>  // by source ID
+}): SubscriptionSearchFacetV1.Service                    // from /server
+```
+
+| Facet | Full contract |
+|---|---|
+| `Context` | `actor` and `authority` are checked against the caller that `iam` resolves from `event()`, never trusted; `deadline` bounds the call; `correlationId` is carried |
+| `registerSource` | `sources.register` (or `revise` with `expectedRevision`), from the input and the matching `sources` entry; `operationKey` is the `idempotencyKey` |
+| `applyChange`, `applySnapshot` | `ingestion`; the adapter is the push-only source. `data` keys `title`, `summary`, `text` and `keywords` fill those projection fields, registered field keys become attributes, other keys are rejected. `continuation: null` ends a snapshot |
+| `getReceipt` | `jobs.receipt`; `validUntil` is that of the access decision |
+| `scopeKind` `installation-system` | installation scope |
+| `scopeKind` `group`, `personal-tenant` | tenant scope with `groupId` = `ownerGroupId` |
+| `scopeKind` `tenant`, `personal-installation` | refused: Search needs a tenant and owning group for tenant data |
+| Committed receipt | `committed`; `value.state` still distinguishes `accepted` from `applied` |
+| `timeout`, `outcome-uncertain` | `unknown` |
+| Dependency errors on a read | `unavailable` |
+| Every other error | `refused` on a read, `rejected` on a command; `code` is the Search error code |
+
+The facet publishes no disclosure operation, so only `audience: 'public'` sources are admitted through it. A source with no `sources` entry is rejected.
 
 ## Behaviour
 
@@ -648,6 +715,7 @@ Through `evidence`, with source `search` and these actions (prefix `search.`): `
 | Message Queue, Scheduler, Workflow | Optional transport, scheduling, approval | `events`, `tasks`, `approvals` | No Search-specific approval facet is published by Workflow |
 | Caching | Optional result cache | `cache` | No Search cache handle is published |
 | UI, Theme Manager | Optional presentation | components, theme | Theme published; component set not verified |
+| Subscription | Publishes approved plan fields and reads receipts; Search does not depend on it | [Subscription facet](#subscription-consumption-facet-v1) | Agreed facet, public sources only |
 | Help | Help supplies projections and consumes queries; Search needs neither to run | `createHelpSource`, `query`, `suggest` | See below |
 | Publisher, Marketplace, Product, Media and other sources | Supply discovery content | `SearchSourceProvider` | No conforming provider or adapter is published |
 | Reporting | May read measures and exports; may ask Search to index its definitions | `status.measures`, `exports` | Its `SearchPort` has no locale or required revision, so no adapter is offered |
