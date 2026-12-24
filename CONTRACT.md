@@ -130,6 +130,8 @@ type SemanticPort = {
 }
 ```
 
+`iam` is IAM Integration's scoped facet. Search takes it in place of the shared `resolveCaller` and `decide` shapes of ADR-0012, which cannot express installation scope, owning group or step-up. The project owner accepted this for Search on 24 December 2026; the shared shapes are unchanged.
+
 Error Normalisation, UUID Generator and Cryptographic are direct package dependencies, not ports; `protection` only supplies the policy, authority and key that Cryptographic needs. `migrateSearch({ pool, runtimeRole })` runs as a separate deployment step with the migration role.
 
 `composeSearch` validates everything before admitting work and rejects with `SearchCompositionError` (`{ problems: { port: string; reason: string }[] }`) on a missing required port, an incompatible source contract, absent ICU or database extensions, or unapplied migrations. There is no in-memory or permissive fallback.
