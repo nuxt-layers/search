@@ -1,0 +1,279 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/search",
+  "version": "0.0.0",
+  "classification": "platform",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "Search",
+      "contractVersion": "1",
+      "interfaces": [
+        "source-registration",
+        "index-projection",
+        "search-query",
+        "index-reconciliation",
+        "search-errors",
+        "search-http",
+        "search-presentation",
+        "search-events",
+        "search-measures",
+        "search-settings",
+        "search-jobs",
+        "help-resources",
+        "internationalisation-resources"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "Clock",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "current-time"
+      ],
+      "purpose": "Authoritative time and expiry."
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "^2",
+      "optional": false,
+      "interfaces": [
+        "effective-settings",
+        "setting-declaration"
+      ],
+      "purpose": "Declared settings and qualified effective values."
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "normalise-error"
+      ],
+      "purpose": "Source error catalogue and safe projection."
+    },
+    {
+      "capability": "UuidGenerator",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "generate-uuid"
+      ],
+      "purpose": "Identifiers issued by Search."
+    },
+    {
+      "capability": "Cryptographic",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "content-digests",
+        "authenticated-encryption"
+      ],
+      "purpose": "Digests and sealed cursors."
+    },
+    {
+      "capability": "IamIntegration",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "caller-resolution",
+        "access-decision-port"
+      ],
+      "purpose": "Scoped caller resolution and access decisions."
+    },
+    {
+      "capability": "Authorisation",
+      "contractVersion": "^5",
+      "optional": false,
+      "interfaces": [
+        "access-decision"
+      ],
+      "purpose": "Decision types and permission registration."
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "evidence-intake"
+      ],
+      "purpose": "Accountable evidence for risk-selected and privileged operations."
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "diagnostic-intake"
+      ],
+      "purpose": "Source-owned diagnostics."
+    },
+    {
+      "capability": "MessageQueue",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "message-handoff",
+        "message-replay"
+      ],
+      "purpose": "Committed event transport and replay when selected."
+    },
+    {
+      "capability": "Scheduler",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "schedule-registration"
+      ],
+      "purpose": "External trigger of Search tasks."
+    },
+    {
+      "capability": "Workflow",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "approval-outcome"
+      ],
+      "purpose": "Approval outcomes for operations that need them."
+    },
+    {
+      "capability": "Federation",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "publication-exchange",
+        "withdrawal"
+      ],
+      "purpose": "Verified remote content and withdrawal."
+    },
+    {
+      "capability": "Integrations",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "provider-operation",
+        "synchronisation"
+      ],
+      "purpose": "Approved external sources and models."
+    },
+    {
+      "capability": "Caching",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "cache-read",
+        "cache-write",
+        "cache-invalidation"
+      ],
+      "purpose": "Optional authorised result cache."
+    },
+    {
+      "capability": "UI",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "component-library"
+      ],
+      "purpose": "Components for enabled screens."
+    },
+    {
+      "capability": "SemanticPresentationTheme",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "effective-theme"
+      ],
+      "purpose": "Theme for enabled screens."
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./contracts",
+    "./server",
+    "./testing",
+    "./tailwind.css",
+    "./i18n/en-GB.json"
+  ],
+  "ports": [
+    {
+      "port": "database",
+      "optional": false,
+      "purpose": "Scoped PostgreSQL runtime pool."
+    },
+    {
+      "port": "clock",
+      "optional": false,
+      "purpose": "Trusted server time."
+    },
+    {
+      "port": "iam",
+      "optional": false,
+      "purpose": "Scoped caller resolution and access decisions."
+    },
+    {
+      "port": "workload",
+      "optional": false,
+      "purpose": "Context for Search's own service identity."
+    },
+    {
+      "port": "settings",
+      "optional": false,
+      "purpose": "Qualified effective settings."
+    },
+    {
+      "port": "evidence",
+      "optional": false,
+      "purpose": "Accountable evidence intake."
+    },
+    {
+      "port": "protection",
+      "optional": false,
+      "purpose": "Cryptographic policy, authority and cursor key."
+    },
+    {
+      "port": "sources",
+      "optional": false,
+      "purpose": "Composed source providers; the list may be empty."
+    },
+    {
+      "port": "publicPolicy",
+      "optional": true,
+      "purpose": "Installation-public sources; none by default."
+    },
+    {
+      "port": "diagnostics",
+      "optional": true,
+      "purpose": "Diagnostic intake."
+    },
+    {
+      "port": "events",
+      "optional": true,
+      "purpose": "Committed event transport."
+    },
+    {
+      "port": "approvals",
+      "optional": true,
+      "purpose": "Approval outcomes."
+    },
+    {
+      "port": "cache",
+      "optional": true,
+      "purpose": "Authorised result cache."
+    },
+    {
+      "port": "semantic",
+      "optional": true,
+      "purpose": "Approved embedding provider."
+    }
+  ],
+  "integration": {
+    "contract": "CONTRACT.md is the target contract; nothing is implemented or released.",
+    "composition": "The host passes ports to composeSearch; see CONTRACT.md.",
+    "persistence": "Search owns the search schema (ADR-0002)."
+  }
+}
