@@ -1,0 +1,493 @@
+{
+  "schemaVersion": 1,
+  "profile": "conceptual",
+  "id": "search",
+  "name": "Search",
+  "description": "Owns permission-safe derived indexing, source registration, reconciliation, relevance and bounded query services; source owners retain truth and access decisions.",
+  "kind": "service",
+  "subtype": "service",
+  "classification": "platform",
+  "ownership": "technical",
+  "designRecord": "docs/services/search/services-record.md",
+  "provides": [
+    {
+      "id": "source-registration",
+      "type": "service",
+      "description": "source registration within the stated ownership boundary."
+    },
+    {
+      "id": "index-projection",
+      "type": "service",
+      "description": "index projection within the stated ownership boundary."
+    },
+    {
+      "id": "search-query",
+      "type": "service",
+      "description": "search query within the stated ownership boundary."
+    },
+    {
+      "id": "index-reconciliation",
+      "type": "service",
+      "description": "index reconciliation within the stated ownership boundary."
+    },
+    {
+      "id": "search-errors",
+      "type": "errors",
+      "description": "Versioned safe Search errors."
+    },
+    {
+      "id": "search-http",
+      "type": "http-api",
+      "description": "Optional mapped application HTTP endpoints."
+    },
+    {
+      "id": "search-presentation",
+      "type": "presentation",
+      "description": "Optional reusable results and administration screens."
+    },
+    {
+      "id": "search-events",
+      "type": "event",
+      "description": "Committed Search-owned lifecycle facts."
+    },
+    {
+      "id": "search-measures",
+      "type": "data",
+      "description": "Scoped qualified operational measures and export."
+    },
+    {
+      "id": "search-settings",
+      "type": "configuration",
+      "description": "Search setting declarations and effective settings."
+    },
+    {
+      "id": "search-jobs",
+      "type": "service",
+      "description": "Durable maintenance, application receipts and worker handlers."
+    },
+    {
+      "id": "help-resources",
+      "type": "data",
+      "description": "Release-owned native help contributions."
+    },
+    {
+      "id": "internationalisation-resources",
+      "type": "data",
+      "description": "Release-owned interface messages."
+    }
+  ],
+  "requires": [
+    {
+      "id": "clock",
+      "interface": "current-time",
+      "optional": false,
+      "scope": "All modes",
+      "rationale": "Authoritative instants and expiry"
+    },
+    {
+      "id": "configuration",
+      "interface": "effective-settings",
+      "optional": false,
+      "scope": "All modes",
+      "rationale": "Current validated settings and revisions"
+    },
+    {
+      "id": "error-normalisation",
+      "interface": "normalise-error",
+      "optional": false,
+      "scope": "All modes",
+      "rationale": "Safe source-owned error catalogue projection"
+    },
+    {
+      "id": "iam-integration",
+      "interface": "access-decision-port",
+      "optional": false,
+      "scope": "Protected retrieval and administration",
+      "rationale": "Trusted current caller and scoped access authority"
+    },
+    {
+      "id": "audit",
+      "interface": "evidence-intake",
+      "optional": false,
+      "scope": "Risk-selected evidence and privileged operations",
+      "rationale": "Mandatory accountability evidence"
+    },
+    {
+      "id": "logging",
+      "interface": "diagnostic-intake",
+      "optional": true,
+      "scope": "Operational diagnostics",
+      "rationale": "Structured minimised diagnostics",
+      "absenceMode": "Bounded safe local counters and health; no false receipt"
+    },
+    {
+      "id": "message-queue",
+      "interface": "message-handoff",
+      "optional": true,
+      "scope": "Event-driven intake and relay",
+      "rationale": "Committed event transport",
+      "absenceMode": "Owner replay or release reconciliation; event-driven mode unavailable"
+    },
+    {
+      "id": "scheduler",
+      "interface": "schedule-registration",
+      "optional": true,
+      "scope": "Selected external maintenance scheduling",
+      "rationale": "Trigger durable Search handlers",
+      "absenceMode": "Search-owned bounded maintenance worker"
+    },
+    {
+      "id": "workflow",
+      "interface": "approval-outcome",
+      "optional": true,
+      "scope": "Governed operations",
+      "rationale": "Verified approval outcome",
+      "absenceMode": "Refuse operations requiring external approval"
+    },
+    {
+      "id": "federation",
+      "interface": "publication-exchange",
+      "optional": true,
+      "scope": "Selected federated discovery",
+      "rationale": "Verified remote envelopes and withdrawal",
+      "absenceMode": "Local sources only"
+    },
+    {
+      "id": "integrations",
+      "interface": "provider-operation",
+      "optional": true,
+      "scope": "Selected external sources or models",
+      "rationale": "Approved external provider operations",
+      "absenceMode": "External mode unavailable"
+    },
+    {
+      "id": "caching",
+      "interface": "cache-read",
+      "optional": true,
+      "scope": "Selected result caching",
+      "rationale": "Scoped result cache with revocation bounds",
+      "absenceMode": "Bounded direct retrieval"
+    },
+    {
+      "id": "ui",
+      "interface": "component-library",
+      "optional": true,
+      "scope": "Selected GUI",
+      "rationale": "Reusable presentation",
+      "absenceMode": "Headless only"
+    },
+    {
+      "id": "theme-manager",
+      "interface": "effective-theme",
+      "optional": true,
+      "scope": "Selected GUI",
+      "rationale": "Effective shared theme",
+      "absenceMode": "Headless only"
+    },
+    {
+      "id": "iam-integration",
+      "interface": "caller-resolution",
+      "optional": false,
+      "scope": "Protected retrieval and administration",
+      "rationale": "Trusted current caller, assurance and context"
+    },
+    {
+      "id": "message-queue",
+      "interface": "message-replay",
+      "optional": true,
+      "scope": "Event-driven intake and relay",
+      "rationale": "Bounded committed event replay",
+      "absenceMode": "Owner replay or release reconciliation; event-driven mode unavailable"
+    },
+    {
+      "id": "federation",
+      "interface": "withdrawal",
+      "optional": true,
+      "scope": "Selected federated discovery",
+      "rationale": "Verified peer withdrawal instructions",
+      "absenceMode": "Local sources only"
+    },
+    {
+      "id": "caching",
+      "interface": "cache-write",
+      "optional": true,
+      "scope": "Selected result caching",
+      "rationale": "Scoped authorised result cache writes",
+      "absenceMode": "Bounded direct retrieval"
+    },
+    {
+      "id": "caching",
+      "interface": "cache-invalidation",
+      "optional": true,
+      "scope": "Selected result caching",
+      "rationale": "Revision, revocation and restriction invalidation",
+      "absenceMode": "Bounded direct retrieval"
+    },
+    {
+      "id": "integrations",
+      "interface": "synchronisation",
+      "optional": true,
+      "scope": "Selected external sources or models",
+      "rationale": "Approved external source synchronisation",
+      "absenceMode": "External mode unavailable"
+    },
+    {
+      "id": "random-signature",
+      "interface": "generate-uuid",
+      "optional": false,
+      "scope": "All modes",
+      "rationale": "Search-created identifiers"
+    },
+    {
+      "id": "cryptographic",
+      "interface": "content-digests",
+      "optional": false,
+      "scope": "All modes",
+      "rationale": "Request, projection and export digests"
+    },
+    {
+      "id": "cryptographic",
+      "interface": "authenticated-encryption",
+      "optional": false,
+      "scope": "All modes",
+      "rationale": "Tamper-resistant cursors and tokens"
+    }
+  ],
+  "relationships": [
+    {
+      "target": "publisher",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "metadata",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "product",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "media",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "authorisation",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "federation",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "clock",
+      "type": "interface-consumption",
+      "interface": "current-time",
+      "rationale": "Authoritative instants and expiry"
+    },
+    {
+      "target": "configuration",
+      "type": "interface-consumption",
+      "interface": "effective-settings",
+      "rationale": "Current validated settings and revisions"
+    },
+    {
+      "target": "error-normalisation",
+      "type": "interface-consumption",
+      "interface": "normalise-error",
+      "rationale": "Safe source-owned error catalogue projection"
+    },
+    {
+      "target": "iam-integration",
+      "type": "interface-consumption",
+      "interface": "access-decision-port",
+      "rationale": "Trusted current caller and scoped access authority"
+    },
+    {
+      "target": "audit",
+      "type": "interface-consumption",
+      "interface": "evidence-intake",
+      "rationale": "Mandatory accountability evidence"
+    },
+    {
+      "target": "logging",
+      "type": "interface-consumption",
+      "interface": "diagnostic-intake",
+      "rationale": "Structured minimised diagnostics"
+    },
+    {
+      "target": "message-queue",
+      "type": "interface-consumption",
+      "interface": "message-handoff",
+      "rationale": "Committed event transport"
+    },
+    {
+      "target": "scheduler",
+      "type": "interface-consumption",
+      "interface": "schedule-registration",
+      "rationale": "Trigger durable Search handlers"
+    },
+    {
+      "target": "workflow",
+      "type": "interface-consumption",
+      "interface": "approval-outcome",
+      "rationale": "Verified approval outcome"
+    },
+    {
+      "target": "federation",
+      "type": "interface-consumption",
+      "interface": "publication-exchange",
+      "rationale": "Verified remote envelopes and withdrawal"
+    },
+    {
+      "target": "integrations",
+      "type": "interface-consumption",
+      "interface": "provider-operation",
+      "rationale": "Approved external provider operations"
+    },
+    {
+      "target": "caching",
+      "type": "interface-consumption",
+      "interface": "cache-read",
+      "rationale": "Scoped result cache with revocation bounds"
+    },
+    {
+      "target": "ui",
+      "type": "interface-consumption",
+      "interface": "component-library",
+      "rationale": "Reusable presentation"
+    },
+    {
+      "target": "theme-manager",
+      "type": "interface-consumption",
+      "interface": "effective-theme",
+      "rationale": "Effective shared theme"
+    },
+    {
+      "target": "localisation",
+      "type": "information-exchange",
+      "rationale": "Approved independently available contributions or scoped facts; see canonical record."
+    },
+    {
+      "target": "location",
+      "type": "information-exchange",
+      "rationale": "Approved independently available contributions or scoped facts; see canonical record."
+    },
+    {
+      "target": "help",
+      "type": "information-exchange",
+      "rationale": "Approved independently available contributions or scoped facts; see canonical record."
+    },
+    {
+      "target": "reporting",
+      "type": "information-exchange",
+      "rationale": "Approved independently available contributions or scoped facts; see canonical record."
+    },
+    {
+      "target": "seo",
+      "type": "information-exchange",
+      "rationale": "Approved independently available contributions or scoped facts; see canonical record."
+    },
+    {
+      "target": "moderation",
+      "type": "information-exchange",
+      "rationale": "Approved independently available contributions or scoped facts; see canonical record."
+    },
+    {
+      "target": "content-security",
+      "type": "information-exchange",
+      "rationale": "Approved independently available contributions or scoped facts; see canonical record."
+    },
+    {
+      "target": "privacy",
+      "type": "information-exchange",
+      "rationale": "Approved independently available contributions or scoped facts; see canonical record."
+    },
+    {
+      "target": "legal-compliance",
+      "type": "information-exchange",
+      "rationale": "Approved independently available contributions or scoped facts; see canonical record."
+    },
+    {
+      "target": "iam-integration",
+      "type": "interface-consumption",
+      "interface": "caller-resolution",
+      "rationale": "Trusted current caller, assurance and context"
+    },
+    {
+      "target": "message-queue",
+      "type": "interface-consumption",
+      "interface": "message-replay",
+      "rationale": "Bounded committed event replay"
+    },
+    {
+      "target": "federation",
+      "type": "interface-consumption",
+      "interface": "withdrawal",
+      "rationale": "Verified peer withdrawal instructions"
+    },
+    {
+      "target": "caching",
+      "type": "interface-consumption",
+      "interface": "cache-write",
+      "rationale": "Scoped authorised result cache writes"
+    },
+    {
+      "target": "caching",
+      "type": "interface-consumption",
+      "interface": "cache-invalidation",
+      "rationale": "Revision, revocation and restriction invalidation"
+    },
+    {
+      "target": "integrations",
+      "type": "interface-consumption",
+      "interface": "synchronisation",
+      "rationale": "Approved external source synchronisation"
+    },
+    {
+      "target": "random-signature",
+      "type": "interface-consumption",
+      "interface": "generate-uuid",
+      "rationale": "Search-created identifiers"
+    },
+    {
+      "target": "cryptographic",
+      "type": "interface-consumption",
+      "interface": "content-digests",
+      "rationale": "Request, projection and export digests"
+    },
+    {
+      "target": "cryptographic",
+      "type": "interface-consumption",
+      "interface": "authenticated-encryption",
+      "rationale": "Tamper-resistant cursors and tokens"
+    }
+  ],
+  "governingDecisions": [
+    "ADR-0001",
+    "ADR-0002",
+    "ADR-0005",
+    "ADR-0006",
+    "ADR-0008",
+    "ADR-0009",
+    "ADR-0011",
+    "ADR-0012",
+    "ADR-0016",
+    "ADR-0019",
+    "ADR-0022"
+  ],
+  "unresolvedRelationships": [],
+  "presentation": "optional",
+  "implementation": [
+    "typescript"
+  ],
+  "deployment": [
+    "in-process",
+    "worker"
+  ]
+}
